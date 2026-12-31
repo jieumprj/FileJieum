@@ -26,7 +26,9 @@ Scripts/package.sh
 3. Mac의 로그인된 데스크탑에서 `Scripts/release.sh`를 실행합니다. 테스트, 빌드와 DMG 검증이 끝나면 스크립트가 `main`과 새 버전 태그를 함께 전송합니다.
 4. [GitHub Actions](https://github.com/jieumprj/FileJieum/actions/workflows/release.yml)가 태그의 소스로 다시 빌드한 DMG와 SHA256.txt를 GitHub Releases에 게시합니다. 게시 후 같은 릴리스에서 두 파일을 받아 `shasum -a 256 -c SHA256.txt`로 검증합니다.
 
-일반 커밋을 푸시해도 릴리스는 생성되지 않습니다. 이미 공개한 태그는 유지하고 변경이 필요하면 새 버전을 발행합니다.
+일반 커밋을 `main`에 푸시해도 릴리스는 생성되지 않습니다. 이미 공개한 태그는 유지하고 변경이 필요하면 새 버전을 발행합니다.
+
+태그만 있고 배포가 시작되지 않았다면 GitHub Actions의 **FileJieum Release → Run workflow**에서 기존 태그를 지정하세요. Git으로 재요청할 때는 `git push origin main:refs/heads/release/v0.1`처럼 해당 버전의 배포 브랜치를 만듭니다. 두 방식 모두 지정한 태그의 소스를 빌드하며 기존 릴리스를 덮어쓰지 않습니다.
 
 ## 테스트
 
