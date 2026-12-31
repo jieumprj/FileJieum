@@ -1,0 +1,38 @@
+name: FileJieum Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check version and prepare notes
+        run: Scripts/release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+      - name: Build universal app and verify disk image
+        run: |
+          Scripts/build.sh
+          Scripts/package.sh
+          cd dist
+          shasum -a 256 -c SHA256.txt
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "FileJieum $version" --notes-file "$RUNNER_TEMP/notes.md" \
+            "dist/FileJieum-$version-universal.dmg" dist/SHA256.txt

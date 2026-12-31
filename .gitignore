@@ -1,0 +1,11 @@
+.build/
+dist/
+.DS_Store
+*.dmg
+*.app/
+*.dSYM/
+*.p12
+.env
+.env.*
+Resources/Shell/.zsh_history
+Resources/Shell/.zsh_sessions/
