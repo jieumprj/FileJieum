@@ -87,9 +87,16 @@ private func checkLayout(_ pane: Pane, _ projects: URL, _ archive: URL) async th
 }
 
 // AppKit consumes the first click for activation in a background window.
-@MainActor private func doubleClick(_ outline: NSOutlineView, _ row: Int) {
+@MainActor private func doubleClick(_ outline: NSOutlineView, _ row: Int) async {
     let window = outline.window!
-    if !window.isKeyWindow { window.makeKeyAndOrderFront(nil) }
+    if !window.isKeyWindow {
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        for _ in 0..<20 {
+            if window.isKeyWindow { break }
+            await settle(0.05)
+        }
+    }
     outline.scrollRowToVisible(row)
     outline.layoutSubtreeIfNeeded()
     let cell = outline.frameOfCell(atColumn: 0, row: row)
@@ -131,22 +138,22 @@ private func checkSidebarSelection(_ browser: Browser) async throws {
     await settle()
     check(browser.active.dir.path == downloads.path && outline.selectedRow == rows(downloads).last, "home click stays under home")
     check(!outline.isItemExpanded(outline.item(atRow: outline.selectedRow)), "single click keeps folder collapsed")
-    doubleClick(outline, rows(downloads).last!)
+    await doubleClick(outline, rows(downloads).last!)
     await settle()
     check(outline.isItemExpanded(outline.item(atRow: rows(downloads).last!)), "double-click expands home folder")
     try FileManager.default.createDirectory(at: child, withIntermediateDirectories: false)
     await settle(0.8)
     check(rows(child).count == 1 && outline.selectedRow == rows(downloads).last, "home selection after automatic reload")
-    doubleClick(outline, rows(downloads).last!)
+    await doubleClick(outline, rows(downloads).last!)
     await settle()
     check(rows(child).isEmpty && outline.selectedRow == rows(downloads).last, "double-click collapses home folder, keeps selection")
-    doubleClick(outline, rows(downloads).last!)
+    await doubleClick(outline, rows(downloads).last!)
     await settle()
     check(rows(child).count == 1 && outline.selectedRow == rows(downloads).last, "double-click reopens home folder")
-    doubleClick(outline, rows(downloads).first!)
+    await doubleClick(outline, rows(downloads).first!)
     await settle()
     check(rows(child).count == 2 && outline.selectedRow == rows(downloads).first, "double-click expands favorite only")
-    doubleClick(outline, rows(downloads).first!)
+    await doubleClick(outline, rows(downloads).first!)
     await settle()
     check(rows(child).count == 1 && outline.selectedRow == rows(downloads).first, "double-click collapses favorite only")
     browser.filesChanged()
@@ -230,7 +237,7 @@ private func checkSidebarSelection(_ browser: Browser) async throws {
         return (0..<tree.numberOfRows).filter { tree.parent(forItem: tree.item(atRow: $0)) as? NSObject == server }.map(title)
     }
     catalog.receive(devices, warning: nil)
-    doubleClick(tree, row)
+    await doubleClick(tree, row)
     await settle()
     check(tree.isItemExpanded(tree.item(atRow: row)), "double click expands Network")
     check(serverRow() > row && tree.isItemExpanded(tree.item(atRow: serverRow())), "connected NAS expanded with network")
@@ -277,17 +284,17 @@ private func checkSidebarSelection(_ browser: Browser) async throws {
     check(children().contains("연결 옵션…") && catalog.fetchCount == queries, "failed share lookup ends with a manual connection option")
     catalog.receiveShares(names, for: devices[2])
     await settle()
-    doubleClick(tree, row)
+    await doubleClick(tree, row)
     await settle()
     check(serverRow() == -1 && pane.isNetwork && tree.selectedRow == row, "double click collapses Network without changing selection")
-    doubleClick(tree, row)
+    await doubleClick(tree, row)
     await settle()
     catalog.receiveShares(names, for: devices[2])
     check(children().count == 10, "reopen Network with all shares")
-    doubleClick(tree, serverRow())
+    await doubleClick(tree, serverRow())
     await settle()
     check(children().isEmpty && tree.selectedRow == serverRow(), "NAS double click collapses and selects server")
-    doubleClick(tree, serverRow())
+    await doubleClick(tree, serverRow())
     await settle()
     check(children().count == 10 && tree.selectedRow == serverRow(), "NAS double click reopens all shares")
     guard let serverView = pane.network, serverView.server?.name == "Studio NAS" else { throw FileIssue("Server view missing") }
