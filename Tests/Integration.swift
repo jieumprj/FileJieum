@@ -86,14 +86,15 @@ private func checkLayout(_ pane: Pane, _ projects: URL, _ archive: URL) async th
     check(shareParts.map(\.title) == ["사진 자료", "보관", "가을"], "mounted volume path with spaces")
 }
 
-// Target the outline directly so a background window does not consume the first
-// click for activation. AppKit still resolves the row and dispatches both actions.
+// AppKit consumes the first click for activation in a background window.
 @MainActor private func doubleClick(_ outline: NSOutlineView, _ row: Int) {
+    let window = outline.window!
+    if !window.isKeyWindow { window.makeKeyAndOrderFront(nil) }
     outline.scrollRowToVisible(row)
     outline.layoutSubtreeIfNeeded()
     let cell = outline.frameOfCell(atColumn: 0, row: row)
     let point = outline.convert(NSPoint(x: cell.midX, y: cell.midY), to: nil)
-    let window = outline.window!
+    let throughWindow = window.isKeyWindow
     for count in 1...2 {
         let now = ProcessInfo.processInfo.systemUptime
         func event(_ type: NSEvent.EventType) -> NSEvent {
@@ -102,7 +103,8 @@ private func checkLayout(_ pane: Pane, _ projects: URL, _ archive: URL) async th
                 clickCount: count, pressure: 1)!
         }
         NSApp.postEvent(event(.leftMouseUp), atStart: true)
-        outline.mouseDown(with: event(.leftMouseDown))
+        if throughWindow { window.sendEvent(event(.leftMouseDown)) }
+        else { outline.mouseDown(with: event(.leftMouseDown)) }
     }
 }
 
