@@ -86,11 +86,11 @@ private func checkLayout(_ pane: Pane, _ projects: URL, _ archive: URL) async th
     check(shareParts.map(\.title) == ["사진 자료", "보관", "가을"], "mounted volume path with spaces")
 }
 
-// Deliver both clicks to the test window so AppKit resolves the actual row and doubleAction.
+// Target the outline directly so a background window does not consume the first
+// click for activation. AppKit still resolves the row and dispatches both actions.
 @MainActor private func doubleClick(_ outline: NSOutlineView, _ row: Int) {
-    // Synthetic clicks need a key window, even if the runner lost focus during an async check.
-    if let window = outline.window, !window.isKeyWindow { window.makeKeyAndOrderFront(nil) }
     outline.scrollRowToVisible(row)
+    outline.layoutSubtreeIfNeeded()
     let cell = outline.frameOfCell(atColumn: 0, row: row)
     let point = outline.convert(NSPoint(x: cell.midX, y: cell.midY), to: nil)
     let window = outline.window!
@@ -102,7 +102,7 @@ private func checkLayout(_ pane: Pane, _ projects: URL, _ archive: URL) async th
                 clickCount: count, pressure: 1)!
         }
         NSApp.postEvent(event(.leftMouseUp), atStart: true)
-        window.sendEvent(event(.leftMouseDown))
+        outline.mouseDown(with: event(.leftMouseDown))
     }
 }
 
