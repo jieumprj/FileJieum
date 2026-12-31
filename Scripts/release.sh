@@ -8,6 +8,7 @@ fi
 version=$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)
 tag="v$version"
 Scripts/release-notes.sh "$tag" >/dev/null
+Scripts/publish-update.sh --check
 git fetch origin --tags
 if git show-ref --verify --quiet "refs/tags/$tag"; then
     echo "$tag 태그가 이미 있습니다. 새 버전을 사용하세요." >&2
@@ -28,3 +29,4 @@ fi
 git tag -a "$tag" "$commit" -m "FileJieum $version"
 git push --atomic --set-upstream origin main "refs/tags/$tag"
 echo "$tag 전송 완료. GitHub Actions에서 릴리스 게시 결과를 확인하세요."
+Scripts/publish-update.sh

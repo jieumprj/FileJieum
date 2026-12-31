@@ -18,6 +18,7 @@ extension Browser: NSMenuItemValidation {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var windows = [Browser]()
+    @MainActor private lazy var updater = Updater()
     func applicationDidFinishLaunching(_ notification: Notification) {
         makeMenu()
         #if TESTING
@@ -25,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #else
         if windows.isEmpty { openWindow(home) }
         NSApp.activate(ignoringOtherApps: true)
+        updater.onLaunch()
         #endif
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -42,6 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if alert.runModal() != .alertSecondButtonReturn { return .terminateCancel }
         }
         TerminalPanel.existing?.session.stop()
+        updater.finishOnQuit()
         return .terminateNow
     }
     func openWindow(_ url: URL, tabOf parent: NSWindow? = nil, server: NetworkHost? = nil) {
@@ -61,7 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let current = NSApp.mainWindow?.windowController as? Browser { openWindow(current.active.dir, tabOf: current.window, server: current.active.network?.server) }
         else { newWindow() }
     }
-    func makeMenu() {
+    @MainActor func makeMenu() {
         let menu = NSMenu()
         func group(_ name: String) -> NSMenu {
             let sub = NSMenu(title: name)
@@ -72,6 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let app = group("FileJieum")
         menuItem(app, "FileJieum 정보", NSApp, #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
+        updater.addMenu(to: app)
         app.addItem(.separator())
         menuItem(app, "FileJieum 가리기", NSApp, #selector(NSApplication.hide(_:)), "h")
         menuItem(app, "기타 가리기", NSApp, #selector(NSApplication.hideOtherApplications(_:)), "h", [.option,.command])

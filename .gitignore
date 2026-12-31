@@ -5,6 +5,7 @@ dist/
 *.app/
 *.dSYM/
 *.p12
+*.key
 .env
 .env.*
 Resources/Shell/.zsh_history

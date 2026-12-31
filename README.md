@@ -6,6 +6,12 @@ Swift와 AppKit으로 만든 독립형 macOS 파일 탐색기입니다. macOS 13
 
 왼쪽 트리에서 폴더를 펼치고 두 폴더를 나란히 비교할 수 있습니다. Markdown, PDF, 이미지, 동영상은 오른쪽에서 미리 봅니다. 하단 터미널을 열어도 미리보기는 창 아래까지 이어집니다.
 
+## 앱 업데이트
+
+0.2부터 앱을 실행하면 GitHub의 [서명된 최신 버전 정보](Updates/latest.json)를 읽습니다. 버전과 빌드 번호가 모두 높으면 해당 GitHub 릴리스의 DMG를 내려받습니다. 앱에 내장한 공개 키로 Ed25519 서명을 검증하고, DMG의 SHA-256, 앱 식별자, 버전, 지원 OS와 코드 서명을 확인합니다. 새 앱은 쓰기 가능한 동일 볼륨에 준비하며 정상 종료 시 기존 앱과 한 번에 교체합니다.
+
+FileJieum 메뉴에서 직접 확인하거나 시작 시 자동 업데이트를 끌 수 있습니다. 연결이 끊겨도 파일 탐색은 계속할 수 있습니다. 0.1 사용자는 0.2 이상을 한 번 직접 설치하세요.
+
 ## 빌드
 
 Xcode 26 이상의 macOS SDK를 선택한 뒤 프로젝트 루트에서 다음 명령을 실행합니다. 앱 자체에는 별도 런타임이나 패키지가 필요하지 않습니다.
@@ -24,13 +30,18 @@ Scripts/package.sh
 1. `Resources/Info.plist`의 표시 버전을 바꾸고 빌드 번호를 올립니다. `Resources/Guide.txt` 첫 줄에도 같은 표시 버전을 적습니다.
 2. `CHANGELOG.md` 상단에 `## 0.1.1`처럼 해당 버전의 변경 내역을 작성하고 커밋합니다.
 3. Mac의 로그인된 데스크탑에서 `Scripts/release.sh`를 실행합니다. 테스트, 빌드와 DMG 검증이 끝나면 스크립트가 `main`과 새 버전 태그를 함께 전송합니다.
-4. [GitHub Actions](https://github.com/jieumprj/FileJieum/actions/workflows/release.yml)가 태그의 소스로 다시 빌드한 DMG와 SHA256.txt를 GitHub Releases에 게시합니다. 게시 후 같은 릴리스에서 두 파일을 받아 `shasum -a 256 -c SHA256.txt`로 검증합니다.
+4. [GitHub Actions](https://github.com/jieumprj/FileJieum/actions/workflows/release.yml)가 태그의 소스로 다시 빌드한 DMG와 SHA256.txt를 GitHub Releases에 게시합니다.
+5. 릴리스 스크립트는 GitHub에 게시된 두 파일을 내려받아 검증하고, 배포 Mac에서 서명한 `Updates/latest.json`을 main에 푸시합니다. GitHub 게시 후 중단되면 같은 소스에서 `Scripts/publish-update.sh`를 실행해 이 단계만 재개할 수 있습니다. 태그만 직접 푸시한 경우에도 이 단계가 필요합니다.
+
+서명 키는 배포 Mac의 `~/Library/Application Support/FileJieum Release/signing.key`에 있습니다. 이 파일은 Git이나 앱에 포함하지 않고 별도의 안전한 장소에 백업하세요. 분실하면 기존 앱이 새 키로 서명한 업데이트를 받지 못합니다.
 
 일반 커밋을 `main`에 푸시해도 릴리스는 생성되지 않습니다. 이미 공개한 태그는 유지하고 변경이 필요하면 새 버전을 발행합니다.
 
 태그만 있고 배포가 시작되지 않았다면 GitHub Actions의 **FileJieum Release → Run workflow**에서 기존 태그를 지정하세요. Git으로 재요청할 때는 `git push origin main:refs/heads/release/v0.1`처럼 해당 버전의 배포 브랜치를 만듭니다. 두 방식 모두 지정한 태그의 소스를 빌드하며 기존 릴리스를 덮어쓰지 않습니다.
 
 ## 테스트
+
+`Scripts/test-update.sh /path/to/old/FileJieum.app`은 이전 버전을 임시 폴더에 복사하고 실제 GitHub 업데이트를 적용한 뒤 복사본을 검사합니다.
 
 로그인한 데스크탑 세션에서 `Scripts/test.sh`를 실행합니다. 테스트용 동영상 생성에만 ffmpeg가 필요합니다. 임시 홈 폴더와 독립된 설정 도메인을 사용합니다. 테스트 창과 각 보기의 캡처는 `.build`에 기록합니다. 별도 프로세스에서 내용을 추가하거나 같은 크기로 덮어쓰면서 크기 및 수정일 갱신을 확인합니다. NAS는 임시 폴더를 원격 볼륨으로 분류해 변경 알림 없이 생성, 수정, 이름 변경, 삭제를 확인합니다. 실제 서버 로그인, 다른 컴퓨터에서의 NAS 쓰기 및 외부 앱의 드롭 동작은 수동 검증 대상입니다.
 

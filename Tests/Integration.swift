@@ -336,6 +336,7 @@ func runTests() {
     Task { @MainActor in
       do {
         let fm = FileManager.default
+        try checkUpdates()
         let projects = home.appendingPathComponent("Project", isDirectory: true)
         let archive = home.appendingPathComponent("Archive", isDirectory: true)
         for name in ["Project/Design/Assets", "Archive", "Documents", "Desktop", "Downloads", "Pictures", "Movies", "Music", "Public", "Applications", "Virtual Machines"] {
