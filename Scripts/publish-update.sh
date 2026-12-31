@@ -12,7 +12,7 @@ Scripts/release-notes.sh "$tag" >/dev/null
 clean_main() {
     [[ "$(git branch --show-current)" == main && -z "$(git status --porcelain)" ]] &&
         git merge-base --is-ancestor "$tag" HEAD &&
-        git diff --quiet "$tag" HEAD -- Resources Sources Scripts
+        git diff --quiet "$tag" HEAD -- Resources Sources Scripts/build.sh Scripts/package.sh Scripts/Icon.swift
 }
 clean_main || { echo "배포 태그와 일치하는 깨끗한 main에서 실행하세요." >&2; exit 1; }
 work=$(mktemp -d "$PWD/.build/publish.XXXXXXXX")
@@ -41,7 +41,9 @@ hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$mount" "$work/$dmg"
 app="$mount/FileJieum.app"
 cmp Resources/Info.plist "$app/Contents/Info.plist"
 codesign --verify --deep --strict "$app"
-lipo "$app/Contents/MacOS/FileJieum" -verify_arch arm64 x86_64
+for arch in arm64 x86_64; do
+    lipo "$app/Contents/MacOS/FileJieum" -verify_arch "$arch"
+done
 hdiutil detach "$mount" >/dev/null
 
 clean_main || exit 1
