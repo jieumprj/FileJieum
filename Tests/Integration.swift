@@ -211,11 +211,8 @@ private func checkSidebarSelection(_ browser: Browser) async throws {
     let pane = browser.active
     let directory = pane.dir
     let tree = browser.sidebar.outline
-    let row = (0..<tree.numberOfRows).first { i in
-        guard let item = tree.item(atRow: i) else { return false }
-        let cell = browser.sidebar.outlineView(tree, viewFor: tree.outlineTableColumn, item: item) as? FileCell
-        return cell?.title.stringValue == "네트워크"
-    }!
+    // Reloading mounted volumes can move the Network row during the test.
+    var row: Int { (0..<tree.numberOfRows).first { title($0) == "네트워크" }! }
     let catalog = browser.sidebar.catalog
     if browser.window?.isKeyWindow != true {
         NSApp.activate(ignoringOtherApps: true)
@@ -279,6 +276,7 @@ private func checkSidebarSelection(_ browser: Browser) async throws {
     catalog.receiveShares(nil, for: devices[2])
     check(children().contains("연결 옵션…") && catalog.fetchCount == queries, "failed share lookup ends with a manual connection option")
     catalog.receiveShares(names, for: devices[2])
+    await settle()
     doubleClick(tree, row)
     await settle()
     check(serverRow() == -1 && pane.isNetwork && tree.selectedRow == row, "double click collapses Network without changing selection")
