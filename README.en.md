@@ -22,7 +22,8 @@ The current build uses an ad hoc signature and has no Apple notarization. macOS 
 
 - **Folder tree.** Click a folder to open it in the active pane. Double-click to expand or collapse its branches. Drag frequently used folders to **즐겨찾기** (Favorites) at the top of the sidebar.
 - **Paths and sorting.** Click an ancestor in the path bar to go up, or click the current folder name to enter a path. Folders always appear first. Each folder remembers its sort column and direction. All lists share the same column widths.
-- **Preview.** Press ⇧⌘P to show Markdown, PDFs, images, and video or audio formats supported by macOS. Press Space to open a separate preview window.
+- **Double-click a file** to preview it on the right. If the preview pane is already open, double-clicking any file opens it in its default macOS app. Press ⌘O to open the file directly in that app at any time.
+- **Preview.** Press ⇧⌘P to toggle the preview pane for Markdown, PDFs, images, and video or audio formats supported by macOS. Press Space to open a separate preview window.
 - **Terminal.** Click the terminal button or press <kbd>Control</kbd> + <kbd>&#96;</kbd>. Selecting a folder in the tree changes the working directory in zsh. If a command is running, the shell waits until the prompt returns. The terminal supports Korean input and copies text when you drag to select it.
 - **Drag to other apps.** For example, drag an HTML file into Chrome to open it. The receiving app decides how to handle the file.
 

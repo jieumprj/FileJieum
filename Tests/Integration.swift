@@ -408,8 +408,23 @@ func runTests() {
         let other = browser.right!
         other.go(archive)
         browser.activate(pane)
-        browser.togglePreview()
         await settle()
+        var external = [URL]()
+        let note = archive.appendingPathComponent("notes.txt")
+        let noteIndex = other.rows.firstIndex { $0.url == note }!
+        other.doubleClickItem(at: -1) { external.append($0) }
+        check(!browser.previewVisible && external.isEmpty, "empty space leaves preview closed")
+        other.table.selectRowIndexes(IndexSet(other.rows.indices), byExtendingSelection: false)
+        other.doubleClickItem(at: noteIndex) { external.append($0) }
+        await settle()
+        check(browser.active === other && browser.previewVisible && other.selected == [note] &&
+              hasView(browser.preview.view, NSTextView.self) && external.isEmpty,
+              "list double click previews only the clicked file in the right pane")
+        other.doubleClickItem(at: noteIndex) { external.append($0) }
+        check(browser.previewVisible && external == [note], "second double click opens default app, keeps preview")
+        browser.activate(pane)
+        pane.doubleClickItem(at: pane.rows.firstIndex { $0.url == pdf }!) { external.append($0) }
+        check(external == [note, pdf] && browser.previewVisible, "different file opens externally with preview already visible")
         browser.compareFolders()
         check(pane.differences["index.html"] == .changed && other.differences["notes.txt"] == .missing, "directory comparison")
         @MainActor func select(_ url: URL) {
@@ -447,8 +462,23 @@ func runTests() {
         await settle()
         snapshot(browser.split, "grid")
         check(pane.grid.numberOfItems(inSection: 0) == 6, "icon view")
+        external.removeAll()
+        let folderIndex = pane.rows.firstIndex { $0.folder }!
+        let folder = pane.rows[folderIndex].url
+        pane.doubleClickItem(at: folderIndex) { external.append($0) }
+        await settle()
+        check(pane.dir.path == folder.path && !browser.previewVisible && external.isEmpty, "folder double click still navigates")
+        pane.previous()
+        await settle()
         pane.query = "안내"
         check(pane.rows.count == 1, "filter")
+        pane.doubleClickItem(at: 0) { external.append($0) }
+        await settle()
+        check(pane.selected == [md] && browser.previewVisible && external.isEmpty &&
+              hasView(browser.preview.view, NSTextView.self), "filtered icon double click reopens preview")
+        pane.doubleClickItem(at: 0) { external.append($0) }
+        check(browser.previewVisible && external == [md], "icon double click with preview uses default app")
+        browser.togglePreview()
         pane.query = ""
         browser.listMode()
         browser.toggleSplit()

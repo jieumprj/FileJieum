@@ -20,7 +20,7 @@ final class GridView: NSCollectionView {
         pane?.activate()
         let index = indexPathForItem(at: convert(event.locationInWindow, from: nil))
         super.mouseDown(with: event)
-        if event.clickCount == 2, let index { pane?.open(index.item) }
+        if event.clickCount == 2, let index { pane?.doubleClickItem(at: index.item) }
     }
     override func becomeFirstResponder() -> Bool { pane?.activate(); return super.becomeFirstResponder() }
     override func keyDown(with event: NSEvent) {
@@ -544,12 +544,26 @@ final class Pane: NSObject, NSTableViewDataSource, NSTableViewDelegate, NSCollec
         } else { status.toolTip = nil }
         browser?.selectionChanged(self)
     }
-    func open(_ index: Int) {
+    func doubleClickItem(at index: Int, openExternally: (URL) -> Void = { NSWorkspace.shared.open($0) }) {
         guard rows.indices.contains(index) else { return }
         let entry = rows[index]
-        if entry.folder { go(entry.url) } else { NSWorkspace.shared.open(entry.url) }
+        if entry.folder { go(entry.url); return }
+        guard let browser, !browser.previewVisible else {
+            openExternally(entry.url)
+            return
+        }
+
+        // A double-click inside a multiple selection should preview just that file.
+        activate()
+        let selection = IndexSet(integer: index)
+        if indexes != selection {
+            if icons { grid.selectionIndexes = selection }
+            else { table.selectRowIndexes(selection, byExtendingSelection: false) }
+            changed()
+        }
+        browser.togglePreview()
     }
-    @objc private func doubleClicked() { open(table.clickedRow) }
+    @objc private func doubleClicked() { doubleClickItem(at: table.clickedRow) }
     func key(_ event: NSEvent) -> Bool {
         guard let browser, event.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return false }
         switch event.keyCode {
